@@ -131,6 +131,7 @@ Each project generates an app metadata JSON file from its own source configurati
     tag: v1.0.0
     version: 1.0.0
     store-repository: while-coder/store
+    source-url: https://while-coder.github.io/store/sidestore.json
   env:
     GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     STORE_TOKEN: ${{ fromJSON(secrets.BUILD_SETTINGS || '{}').STORE_TOKEN }}
@@ -138,6 +139,6 @@ Each project generates an app metadata JSON file from its own source configurati
 
 The default release repository is the caller repository; override `release-repository` for external Releases. `GH_TOKEN` must be able to read that Release. `STORE_TOKEN` needs Contents read/write permission on the store repository and is explicitly masked before use. Keep `BUILD_SETTINGS` in Actions secrets, not variables. The action needs no workflow write permission.
 
-Optional inputs: `source-path` (default `sidestore.json`) and `notes` (default Release body). The store's default branch is discovered automatically. The source is initialized if missing, with a Raw source URL; existing source settings are preserved, including a custom Pages `sourceURL`.
+Optional inputs: `source-path` (default `sidestore.json`), `source-url` (public catalog URL), and `notes` (default Release body). The store's default branch is discovered automatically. When `source-url` is set, it updates `sourceURL` in both new and existing catalogs. Otherwise, new sources use a Raw URL and existing source settings are preserved. For GitHub Pages, enable publishing in the store repository and serve the catalog at the configured URL; this action only updates the JSON file.
 
 Apps are matched by `bundleIdentifier`. App metadata is refreshed, other apps and older versions are retained, identical reruns do not write, and older version/build runs cannot replace the latest entry. For updates from different project repositories, conflicting writes are retried up to five attempts against a freshly read JSON and SHA. Actions concurrency groups are scoped to each caller repository and cannot serialize all store updates on their own.

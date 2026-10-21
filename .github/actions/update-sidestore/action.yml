@@ -22,6 +22,9 @@ inputs:
   source-path:
     description: Source JSON path in the store repository's default branch.
     default: sidestore.json
+  source-url:
+    description: Public source URL; when set, updates sourceURL in new and existing catalogs.
+    default: ''
   notes:
     description: Version release notes; defaults to the release body.
     default: ''
@@ -37,5 +40,6 @@ runs:
         INPUT_RELEASE_REPOSITORY: ${{ inputs.release-repository }}
         INPUT_STORE_REPOSITORY: ${{ inputs.store-repository }}
         INPUT_SOURCE_PATH: ${{ inputs.source-path }}
+        INPUT_SOURCE_URL: ${{ inputs.source-url }}
         INPUT_NOTES: ${{ inputs.notes }}
       run: node "$GITHUB_ACTION_PATH/index.cjs"

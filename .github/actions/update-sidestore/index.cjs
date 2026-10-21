@@ -90,6 +90,7 @@ async function main(api = githubApi) {
       apps: [], news: [],
     };
     const original = JSON.stringify(source, null, 2) + "\n";
+    if (env.INPUT_SOURCE_URL) source.sourceURL = env.INPUT_SOURCE_URL;
     updateSource(source, info, asset, notes);
     const content = JSON.stringify(source, null, 2) + "\n";
     if (existing && content === original) {
