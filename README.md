@@ -95,3 +95,49 @@ This repository can be private, but GitHub Actions access must be enabled from t
 `Settings -> Actions -> General -> Access -> Accessible from repositories owned by while-coder`
 
 After that, private repositories owned by `while-coder` can call these workflows and actions.
+
+## SideStore source publishing
+
+`update-sidestore` merges one released iOS app into a shared source repository. The store repository only needs its JSON catalog; IPA files stay in each project's GitHub Release. Run this action after IPA upload, with Node 24 and `gh` available (GitHub-hosted Ubuntu runners provide `gh`).
+
+Each project generates an app metadata JSON file from its own source configuration:
+
+```json
+{
+  "name": "My App",
+  "bundleIdentifier": "com.example.myapp",
+  "developerName": "My Name",
+  "localizedDescription": "My app description.",
+  "iconURL": "https://example.com/icon.png",
+  "version": "1.0.0",
+  "buildVersion": "1",
+  "minOSVersion": "14.0",
+  "appPermissions": { "entitlements": [], "privacy": {} }
+}
+```
+
+`version` and `buildVersion` must be numeric iOS versions matching the build configuration. Declare the app's actual entitlements and privacy permissions. The action does not download or inspect the IPA.
+
+```yaml
+- uses: actions/setup-node@v5
+  with:
+    node-version: 24
+- name: Generate app metadata
+  run: node path/to/project-sidestore-info.cjs > "$RUNNER_TEMP/app-info.json"
+- uses: while-coder/workflows/.github/actions/update-sidestore@main
+  with:
+    app-info: ${{ runner.temp }}/app-info.json
+    asset-name: MyApp_1.0.0_ios_unsigned.ipa
+    tag: v1.0.0
+    version: 1.0.0
+    store-repository: while-coder/store
+  env:
+    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    STORE_TOKEN: ${{ fromJSON(secrets.BUILD_SETTINGS || '{}').STORE_TOKEN }}
+```
+
+The default release repository is the caller repository; override `release-repository` for external Releases. `GH_TOKEN` must be able to read that Release. `STORE_TOKEN` needs Contents read/write permission on the store repository and is explicitly masked before use. Keep `BUILD_SETTINGS` in Actions secrets, not variables. The action needs no workflow write permission.
+
+Optional inputs: `source-path` (default `sidestore.json`) and `notes` (default Release body). The store's default branch is discovered automatically. The source is initialized if missing, with a Raw source URL; existing source settings are preserved, including a custom Pages `sourceURL`.
+
+Apps are matched by `bundleIdentifier`. App metadata is refreshed, other apps and older versions are retained, identical reruns do not write, and older version/build runs cannot replace the latest entry. For updates from different project repositories, conflicting writes are retried up to five attempts against a freshly read JSON and SHA. Actions concurrency groups are scoped to each caller repository and cannot serialize all store updates on their own.

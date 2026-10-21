@@ -1,0 +1,41 @@
+name: Update SideStore source
+description: Merge one app's released IPA metadata into a shared SideStore source.
+inputs:
+  app-info:
+    description: Path to JSON containing app metadata, version, buildVersion and optional minOSVersion.
+    required: true
+  asset-name:
+    description: Exact IPA attachment name in the release.
+    required: true
+  tag:
+    description: Release tag containing the IPA.
+    required: true
+  version:
+    description: Expected version, checked against app-info.
+    required: true
+  release-repository:
+    description: Repository hosting the release, in owner/name form.
+    default: ${{ github.repository }}
+  store-repository:
+    description: Repository containing the shared source, in owner/name form.
+    required: true
+  source-path:
+    description: Source JSON path in the store repository's default branch.
+    default: sidestore.json
+  notes:
+    description: Version release notes; defaults to the release body.
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        INPUT_APP_INFO: ${{ inputs.app-info }}
+        INPUT_ASSET_NAME: ${{ inputs.asset-name }}
+        INPUT_TAG: ${{ inputs.tag }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_RELEASE_REPOSITORY: ${{ inputs.release-repository }}
+        INPUT_STORE_REPOSITORY: ${{ inputs.store-repository }}
+        INPUT_SOURCE_PATH: ${{ inputs.source-path }}
+        INPUT_NOTES: ${{ inputs.notes }}
+      run: node "$GITHUB_ACTION_PATH/index.cjs"
