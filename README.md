@@ -98,7 +98,7 @@ After that, private repositories owned by `while-coder` can call these workflows
 
 ## SideStore source publishing
 
-`update-sidestore` merges one released iOS app into a shared source repository. The store repository only needs its JSON catalog; IPA files stay in each project's GitHub Release. Run this action after IPA upload, with Node 24 and `gh` available (GitHub-hosted Ubuntu runners provide `gh`).
+`update-sidestore` merges one released iOS app into a shared source repository. The store repository holds the JSON catalog and app icons; IPA files stay in each project's GitHub Release. Run this action after IPA upload, with Node 24 and `gh` available (GitHub-hosted Ubuntu runners provide `gh`).
 
 Each project generates an app metadata JSON file from its own source configuration:
 
@@ -127,6 +127,7 @@ Each project generates an app metadata JSON file from its own source configurati
 - uses: while-coder/workflows/.github/actions/update-sidestore@main
   with:
     app-info: ${{ runner.temp }}/app-info.json
+    icon-path: path/to/icon.png
     asset-name: MyApp_1.0.0_ios_unsigned.ipa
     tag: v1.0.0
     version: 1.0.0
@@ -139,6 +140,6 @@ Each project generates an app metadata JSON file from its own source configurati
 
 The default release repository is the caller repository; override `release-repository` for external Releases. `GH_TOKEN` must be able to read that Release. `STORE_TOKEN` needs Contents read/write permission on the store repository and is explicitly masked before use. Keep `BUILD_SETTINGS` in Actions secrets, not variables. The action needs no workflow write permission.
 
-Optional inputs: `source-path` (default `sidestore.json`), `source-url` (public catalog URL), and `notes` (default Release body). The store's default branch is discovered automatically. When `source-url` is set, it updates `sourceURL` in both new and existing catalogs. Otherwise, new sources use a Raw URL and existing source settings are preserved. For GitHub Pages, enable publishing in the store repository and serve the catalog at the configured URL; this action only updates the JSON file.
+Optional inputs: `icon-path` (local PNG), `source-path` (default `sidestore.json`), `source-url` (public catalog URL), and `notes` (default Release body). With `icon-path`, the icon is stored at `sidestore/<bundleIdentifier>.png` and the app's `iconURL` is set to its Raw URL in the store repository. In this mode, app-info may omit `iconURL`; otherwise, the supplied `iconURL` is used. The store's default branch is discovered automatically. When `source-url` is set, it updates `sourceURL` in both new and existing catalogs. Otherwise, new sources use a Raw URL and existing source settings are preserved. For GitHub Pages, enable publishing in the store repository and serve the catalog at the configured URL.
 
-Apps are matched by `bundleIdentifier`. App metadata is refreshed, other apps and older versions are retained, identical reruns do not write, and older version/build runs cannot replace the latest entry. For updates from different project repositories, conflicting writes are retried up to five attempts against a freshly read JSON and SHA. Actions concurrency groups are scoped to each caller repository and cannot serialize all store updates on their own.
+Apps are matched by `bundleIdentifier`. App metadata is refreshed, other apps and older versions are retained, identical reruns do not write, and older version/build runs cannot replace the latest entry or icon. Catalog and icon changes are published in one commit using the Git Database API. For updates from different project repositories, non-fast-forward writes are retried up to five attempts against the latest branch head. Actions concurrency groups are scoped to each caller repository and cannot serialize all store updates on their own.
