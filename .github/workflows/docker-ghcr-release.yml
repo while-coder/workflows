@@ -7,6 +7,10 @@ on:
         description: Image name without the registry; defaults to the caller repository.
         type: string
         default: ''
+      package-repository:
+        description: Repository to associate with the GHCR package (owner/repo); defaults to the caller repository.
+        type: string
+        default: ''
       version:
         required: true
         type: string
@@ -78,7 +82,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           DOCKERFILE: ${{ inputs.dockerfile }}
           BUILD_CONTEXT: ${{ inputs.context }}
-          SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+          SOURCE_URL: ${{ github.server_url }}/${{ inputs.package-repository || github.repository }}
         run: |
           docker build \
             --tag "$IMAGE:$VERSION" \
